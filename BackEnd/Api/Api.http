@@ -1,11 +1,109 @@
 @Api_HostAddress = http://localhost:5026
+# Troque pelo email/senha do Admin configurados nos user-secrets
+@adminEmail = admin@ifrs.edu.br
+@adminSenha = SuaSenhaAdmin123
 
-GET {{Api_HostAddress}}/openapi/v1.json
-Accept: application/json
+### Login (público) — guarda o token
+# @name login
+POST {{Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "senha": "{{adminSenha}}" }
 
 ###
+@token = {{login.response.body.$.data.token}}
 
-GET {{Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### ---------- Blocos ----------
+GET {{Api_HostAddress}}/api/blocos
+
+###
+POST {{Api_HostAddress}}/api/blocos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Bloco D" }
+
+###
+PUT {{Api_HostAddress}}/api/blocos/4
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Bloco D - Anexo" }
+
+###
+DELETE {{Api_HostAddress}}/api/blocos/4
+Authorization: Bearer {{token}}
+
+### ---------- Salas ----------
+GET {{Api_HostAddress}}/api/salas?blocoId=3&tipo=LabInformatica
+
+###
+GET {{Api_HostAddress}}/api/salas/1
+
+###
+POST {{Api_HostAddress}}/api/salas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "blocoId": 2, "nome": "B18", "tipo": "SalaAula", "capacidade": 40 }
+
+###
+PUT {{Api_HostAddress}}/api/salas/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "blocoId": 1, "nome": "A01", "tipo": "Auditorio", "capacidade": 150, "ativa": true }
+
+###
+DELETE {{Api_HostAddress}}/api/salas/52
+Authorization: Bearer {{token}}
+
+### ---------- Usuários (Admin) ----------
+GET {{Api_HostAddress}}/api/usuarios
+Authorization: Bearer {{token}}
+
+###
+POST {{Api_HostAddress}}/api/usuarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Professora Ana", "email": "ana@ifrs.edu.br", "senha": "Senha@123", "perfil": "Professor" }
+
+###
+PUT {{Api_HostAddress}}/api/usuarios/2
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "nome": "Professora Ana", "email": "ana@ifrs.edu.br", "perfil": "Professor", "ativo": true, "novaSenha": null }
+
+###
+DELETE {{Api_HostAddress}}/api/usuarios/2
+Authorization: Bearer {{token}}
+
+### ---------- Reservas ----------
+# Ocupação (pública). Sem de/ate: hoje até hoje+7.
+GET {{Api_HostAddress}}/api/reservas?salaId=1&de=2026-12-07&ate=2026-12-11
+
+###
+GET {{Api_HostAddress}}/api/reservas/minhas
+Authorization: Bearer {{token}}
+
+###
+POST {{Api_HostAddress}}/api/reservas
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "salaId": 1, "inicio": "2026-12-10T19:00:00-03:00", "fim": "2026-12-10T22:00:00-03:00", "finalidade": "Palestra de abertura" }
+
+###
+PUT {{Api_HostAddress}}/api/reservas/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "salaId": 1, "inicio": "2026-12-10T19:30:00-03:00", "fim": "2026-12-10T22:30:00-03:00", "finalidade": "Palestra de abertura (adiada)" }
+
+###
+DELETE {{Api_HostAddress}}/api/reservas/1
+Authorization: Bearer {{token}}
 
 ###
