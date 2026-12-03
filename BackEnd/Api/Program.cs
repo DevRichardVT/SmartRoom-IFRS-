@@ -1,45 +1,64 @@
-using System.Text;
-using System.Text.Json.Serialization;
 using Api.Common;
-using Api.Features.Auth.Login;
-using Api.Features.Blocos;
+using Api.Core.Config;
+using Api.Features.Abstractions;
 using Api.Features.Blocos.Atualizar;
+using Api.Features.Blocos.Auth.Login;
 using Api.Features.Blocos.Criar;
 using Api.Features.Blocos.Excluir;
 using Api.Features.Blocos.Listar;
-using Api.Features.Reservas;
 using Api.Features.Reservas.Atualizar;
 using Api.Features.Reservas.Cancelar;
 using Api.Features.Reservas.Criar;
 using Api.Features.Reservas.Listar;
 using Api.Features.Reservas.Minhas;
-using Api.Features.Salas;
 using Api.Features.Salas.Atualizar;
 using Api.Features.Salas.Criar;
 using Api.Features.Salas.Excluir;
 using Api.Features.Salas.Listar;
 using Api.Features.Salas.ObterPorId;
-using Api.Features.Usuarios;
 using Api.Features.Usuarios.Atualizar;
 using Api.Features.Usuarios.Criar;
 using Api.Features.Usuarios.Excluir;
 using Api.Features.Usuarios.Listar;
-using Api.Infrastructure;
+using Api.Infrastructure.Repositories;
 using Dapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Npgsql;
+using System.Text;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 var cfg = builder.Configuration;
 builder.Services.AddControllers(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true)
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
-// Substitui o DatabaseFactory: fábrica de conexões com pool, singleton (descartada pelo container).
-// Npgsql.DependencyInjection não tem versão 11.x; registro direto evita misturar versões do Npgsql.
-var connectionString = cfg.GetConnectionString("SmartRoom")
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer((doc, _, _) =>
+{
+    doc.Components ??= new OpenApiComponents();
+    doc.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+    {
+        ["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        }
+    };
+    foreach (var op in doc.Paths.Values.SelectMany(p => p.Operations!.Values))
+    {
+        op.Security ??= [];
+        op.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", doc)] = []
+        });
+    }
+    return Task.CompletedTask;
+}));
+
+var connectionString = cfg.GetConnectionString("Default")
     ?? throw new InvalidOperationException("ConnectionStrings:SmartRoom não configurada.");
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 DefaultTypeMap.MatchNamesWithUnderscores = true;
@@ -50,10 +69,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         o.MapInboundClaims = false;
         o.TokenValidationParameters = new()
         {
-            ValidIssuer = cfg["Jwt:Issuer"], ValidAudience = cfg["Jwt:Audience"],
+            ValidIssuer = cfg["Jwt:Issuer"],
+            ValidAudience = cfg["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
                 cfg["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key não configurada."))),
-            NameClaimType = "name", RoleClaimType = "role"
+            NameClaimType = "name",
+            RoleClaimType = "role"
         };
     });
 builder.Services.AddAuthorization();
@@ -88,7 +109,24 @@ builder.Services.AddScoped<CancelarReservaHandler>();
 builder.Services.AddHostedService<AdminSeeder>();
 var app = builder.Build();
 app.UseExceptionHandler();
-if (app.Environment.IsDevelopment()) app.MapOpenApi();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapGet("/swagger", () => Results.Content("""
+        <!doctype html>
+        <html>
+        <head>
+          <title>SmartRoom API</title>
+          <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
+        </head>
+        <body>
+          <div id="swagger-ui"></div>
+          <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+          <script>SwaggerUIBundle({ url: "/openapi/v1.json", dom_id: "#swagger-ui" });</script>
+        </body>
+        </html>
+        """, "text/html")).ExcludeFromDescription();
+}
 app.UseCors("front");
 app.UseAuthentication();
 app.UseAuthorization();
