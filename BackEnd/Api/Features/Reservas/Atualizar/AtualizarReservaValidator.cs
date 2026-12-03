@@ -1,3 +1,4 @@
+using Api.Features.Reservas.Validations;
 using FluentValidation;
 
 namespace Api.Features.Reservas.Atualizar;

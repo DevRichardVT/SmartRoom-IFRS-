@@ -1,4 +1,5 @@
 using Api.Common;
+using Api.Features.Abstractions;
 using CSharpFunctionalExtensions;
 using FluentValidation;
 using Npgsql;
@@ -7,14 +8,14 @@ namespace Api.Features.Salas.Atualizar;
 
 public sealed class AtualizarSalaHandler(IValidator<AtualizarSalaCommand> validator, ISalaRepository salas)
 {
-    public async Task<UnitResult<Error>> Handle(AtualizarSalaCommand cmd, CancellationToken ct)
+    public async Task<UnitResult<Error>> Handle(AtualizarSalaCommand command, CancellationToken cancellationToken)
     {
-        var validacao = await validator.ValidateAsync(cmd, ct);
+        var validacao = await validator.ValidateAsync(command, cancellationToken);
         if (!validacao.IsValid) return validacao.ToError();
 
         try
         {
-            return await salas.AtualizarAsync(cmd.Id, cmd.BlocoId, cmd.Nome.Trim(), cmd.Tipo, cmd.Capacidade, cmd.Ativa, ct)
+            return await salas.AtualizarAsync(command.Id, command.BlocoId, command.Nome.Trim(), command.Tipo, command.Capacidade, command.Ativa, cancellationToken)
                 ? UnitResult.Success<Error>()
                 : Error.NotFound("Sala não encontrada.");
         }

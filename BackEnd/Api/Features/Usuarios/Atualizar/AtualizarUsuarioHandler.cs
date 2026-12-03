@@ -1,27 +1,29 @@
 using Api.Common;
+using Api.Features.Abstractions;
+using Api.Features.Usuarios.Modelos;
 using CSharpFunctionalExtensions;
 using FluentValidation;
 using Npgsql;
 
 namespace Api.Features.Usuarios.Atualizar;
 
-public sealed class AtualizarUsuarioHandler(IValidator<AtualizarUsuarioCommand> validator, IUsuarioRepository usuarios)
+public sealed class AtualizarUsuarioHandler(IValidator<AtualizarUsuarioCommand> validator, IUsuarioRepository usuarioRepository)
 {
-    public async Task<UnitResult<Error>> Handle(AtualizarUsuarioCommand cmd, CancellationToken ct)
+    public async Task<UnitResult<Error>> Handle(AtualizarUsuarioCommand command, CancellationToken cancellationToken)
     {
-        var validacao = await validator.ValidateAsync(cmd, ct);
+        var validacao = await validator.ValidateAsync(command, cancellationToken);
         if (!validacao.IsValid) return validacao.ToError();
 
-        var atual = await usuarios.ObterPorIdAsync(cmd.Id, ct);
+        var atual = await usuarioRepository.ObterPorIdAsync(command.Id, cancellationToken);
         if (atual is null) return Error.NotFound("Usuário não encontrado.");
-        if (atual is { Perfil: Perfil.Admin, Ativo: true } && (cmd.Perfil != Perfil.Admin || !cmd.Ativo)
-            && await usuarios.ContarAdminsAtivosAsync(ct) <= 1)
+        if (atual is { Perfil: Perfil.Admin, Ativo: true } && (command.Perfil != Perfil.Admin || !command.Ativo)
+            && await usuarioRepository.ContarAdminsAtivosAsync(cancellationToken) <= 1)
             return Error.Conflict("Não é possível remover o último administrador.");
 
         try
         {
-            var hash = string.IsNullOrEmpty(cmd.NovaSenha) ? null : BCrypt.Net.BCrypt.HashPassword(cmd.NovaSenha);
-            return await usuarios.AtualizarAsync(cmd.Id, cmd.Nome.Trim(), cmd.Email.Trim().ToLowerInvariant(), cmd.Perfil, cmd.Ativo, hash, ct)
+            var hash = string.IsNullOrEmpty(command.NovaSenha) ? null : BCrypt.Net.BCrypt.HashPassword(command.NovaSenha);
+            return await usuarioRepository.AtualizarAsync(command.Id, command.Nome.Trim(), command.Email.Trim().ToLowerInvariant(), command.Perfil, command.Ativo, hash, cancellationToken)
                 ? UnitResult.Success<Error>()
                 : Error.NotFound("Usuário não encontrado.");
         }

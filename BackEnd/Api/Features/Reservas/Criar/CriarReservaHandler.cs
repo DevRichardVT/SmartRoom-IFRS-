@@ -1,5 +1,5 @@
 using Api.Common;
-using Api.Features.Salas;
+using Api.Features.Abstractions;
 using CSharpFunctionalExtensions;
 using FluentValidation;
 using Npgsql;
@@ -8,16 +8,16 @@ namespace Api.Features.Reservas.Criar;
 
 public sealed class CriarReservaHandler(IValidator<CriarReservaCommand> validator, ISalaRepository salas, IReservaRepository reservas, ICurrentUser usuario)
 {
-    public async Task<Result<int, Error>> Handle(CriarReservaCommand cmd, CancellationToken ct)
+    public async Task<Result<int, Error>> Handle(CriarReservaCommand command, CancellationToken cancellationToken)
     {
-        var validacao = await validator.ValidateAsync(cmd, ct);
+        var validacao = await validator.ValidateAsync(command, cancellationToken);
         if (!validacao.IsValid) return validacao.ToError();
 
-        var sala = await salas.ObterPorIdAsync(cmd.SalaId, ct);
+        var sala = await salas.ObterPorIdAsync(command.SalaId, cancellationToken);
         if (sala is null) return Error.NotFound("Sala não encontrada.");
         if (!sala.Ativa) return Error.Validation("Sala desativada não aceita reservas.");
 
-        try { return await reservas.InserirAsync(cmd.SalaId, usuario.Id, cmd.Inicio.UtcDateTime, cmd.Fim.UtcDateTime, cmd.Finalidade.Trim(), ct); }
+        try { return await reservas.InserirAsync(command.SalaId, usuario.Id, command.Inicio.UtcDateTime, command.Fim.UtcDateTime, command.Finalidade.Trim(), cancellationToken); }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ExclusionViolation)
         {
             return Error.Conflict("Sala já reservada nesse horário.");

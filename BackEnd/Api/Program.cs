@@ -1,11 +1,10 @@
 using Api.Common;
 using Api.Core.Config;
-using Api.Features.Abstractions;
+using Api.DependencyInjection;
 using Api.Features.Blocos.Atualizar;
 using Api.Features.Blocos.Auth.Login;
 using Api.Features.Blocos.Criar;
 using Api.Features.Blocos.Excluir;
-using Api.Features.Blocos.Listar;
 using Api.Features.Reservas.Atualizar;
 using Api.Features.Reservas.Cancelar;
 using Api.Features.Reservas.Criar;
@@ -20,7 +19,6 @@ using Api.Features.Usuarios.Atualizar;
 using Api.Features.Usuarios.Criar;
 using Api.Features.Usuarios.Excluir;
 using Api.Features.Usuarios.Listar;
-using Api.Infrastructure.Repositories;
 using Dapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -63,6 +61,8 @@ var connectionString = cfg.GetConnectionString("Default")
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
 DefaultTypeMap.MatchNamesWithUnderscores = true;
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.AddQueriesInjection();
+builder.Services.AddRepositoriesInjection();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
     {
@@ -80,27 +80,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddCors(o => o.AddPolicy("front", p => p.WithOrigins(cfg["Cors:Origin"]!).AllowAnyHeader().AllowAnyMethod()));
 // Handlers e repositories: uma linha AddScoped por classe, adicionadas a cada etapa.
+builder.Services.AddMediatR(c => c.RegisterServicesFromAssemblyContaining<Program>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();
-builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<LoginHandler>();
 builder.Services.AddScoped<ListarUsuariosHandler>();
 builder.Services.AddScoped<CriarUsuarioHandler>();
 builder.Services.AddScoped<AtualizarUsuarioHandler>();
 builder.Services.AddScoped<ExcluirUsuarioHandler>();
-builder.Services.AddScoped<IBlocoRepository, BlocoRepository>();
-builder.Services.AddScoped<ListarBlocosHandler>();
 builder.Services.AddScoped<CriarBlocoHandler>();
 builder.Services.AddScoped<AtualizarBlocoHandler>();
 builder.Services.AddScoped<ExcluirBlocoHandler>();
-builder.Services.AddScoped<ISalaRepository, SalaRepository>();
 builder.Services.AddScoped<ListarSalasHandler>();
 builder.Services.AddScoped<ObterSalaHandler>();
 builder.Services.AddScoped<CriarSalaHandler>();
 builder.Services.AddScoped<AtualizarSalaHandler>();
 builder.Services.AddScoped<ExcluirSalaHandler>();
-builder.Services.AddScoped<IReservaRepository, ReservaRepository>();
 builder.Services.AddScoped<ListarReservasHandler>();
 builder.Services.AddScoped<MinhasReservasHandler>();
 builder.Services.AddScoped<CriarReservaHandler>();

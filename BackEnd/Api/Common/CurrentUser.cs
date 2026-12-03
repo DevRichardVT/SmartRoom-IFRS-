@@ -1,4 +1,4 @@
-using Api.Features.Usuarios;
+using Api.Features.Usuarios.Modelos;
 
 namespace Api.Common;
 

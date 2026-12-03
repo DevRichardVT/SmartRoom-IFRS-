@@ -21,8 +21,8 @@ public static class TestHelpers
 
     public static async Task InserirUsuarioAsync(this ApiFactory f, string email, bool ativo)
     {
-        await using var con = await f.AbrirConexaoAsync();
-        await con.ExecuteAsync(
+        await using var connection = await f.AbrirConexaoAsync();
+        await connection.ExecuteAsync(
             "INSERT INTO usuarios (nome, email, senha_hash, perfil, ativo) VALUES ('Professor Teste', @email, @hash, 'Professor', @ativo)",
             new { email, hash = BCrypt.Net.BCrypt.HashPassword("Prof@12345"), ativo });
     }

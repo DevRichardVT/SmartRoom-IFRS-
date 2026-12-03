@@ -145,8 +145,8 @@ public class ReservasAlterarTests(ApiFactory factory)
         var c = await factory.CriarProfessorELogarAsync(email);
         var sala = await SalaAsync("A08"); // só este teste usa a A08 "agora"
         int id;
-        await using (var con = await factory.AbrirConexaoAsync())
-            id = await con.ExecuteScalarAsync<int>(
+        await using (var connection = await factory.AbrirConexaoAsync())
+            id = await connection.ExecuteScalarAsync<int>(
                 """
                 INSERT INTO reservas (sala_id, usuario_id, inicio, fim, finalidade)
                 SELECT @sala, id, now() - interval '1 hour', now() + interval '1 hour', 'Em andamento' FROM usuarios WHERE email = @email

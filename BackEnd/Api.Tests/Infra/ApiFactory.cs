@@ -21,23 +21,23 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var db = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(db.FullName, "db", "schema.sql")))
-            db = db.Parent ?? throw new DirectoryNotFoundException("Pasta db/schema.sql não encontrada.");
+        var database = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(database.FullName, "database", "schema.sql")))
+            database = database.Parent ?? throw new DirectoryNotFoundException("Pasta database/schema.sql não encontrada.");
 
-        await using var con = await AbrirConexaoAsync();
+        await using var connection = await AbrirConexaoAsync();
         var sql = "DROP SCHEMA public CASCADE; CREATE SCHEMA public;\n"
-            + await File.ReadAllTextAsync(Path.Combine(db.FullName, "db", "schema.sql")) + "\n"
-            + await File.ReadAllTextAsync(Path.Combine(db.FullName, "db", "seed.sql"));
-        await using var cmd = new NpgsqlCommand(sql, con);
-        await cmd.ExecuteNonQueryAsync();
+            + await File.ReadAllTextAsync(Path.Combine(database.FullName, "database", "schema.sql")) + "\n"
+            + await File.ReadAllTextAsync(Path.Combine(database.FullName, "database", "seed.sql"));
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     public async Task<NpgsqlConnection> AbrirConexaoAsync()
     {
-        var con = new NpgsqlConnection(ConnectionString);
-        await con.OpenAsync();
-        return con;
+        var connection = new NpgsqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        return connection;
     }
 
     Task IAsyncLifetime.DisposeAsync() => base.DisposeAsync().AsTask();
