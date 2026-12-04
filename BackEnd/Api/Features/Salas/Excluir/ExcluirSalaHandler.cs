@@ -1,18 +1,18 @@
 using Api.Common;
 using Api.Features.Abstractions;
-using Api.Infrastructure.Repositories;
 using CSharpFunctionalExtensions;
+using MediatR;
 using Npgsql;
 
 namespace Api.Features.Salas.Excluir;
 
-public sealed class ExcluirSalaHandler(ISalaRepository salaRepository)
+public sealed class ExcluirSalaHandler(ISalaRepository salaRepository) : IRequestHandler<ExcluirSalaCommand, UnitResult<Error>>
 {
-    public async Task<UnitResult<Error>> Handle(int id, CancellationToken cancellationToken)
+    public async Task<UnitResult<Error>> Handle(ExcluirSalaCommand request, CancellationToken cancellationToken)
     {
         try
         {
-            return await salaRepository.ExcluirAsync(id, cancellationToken)
+            return await salaRepository.ExcluirAsync(request.Id, cancellationToken)
                 ? UnitResult.Success<Error>()
                 : Error.NotFound("Sala não encontrada.");
         }

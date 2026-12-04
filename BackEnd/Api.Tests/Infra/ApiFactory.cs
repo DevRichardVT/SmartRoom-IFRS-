@@ -13,7 +13,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder b)
     {
         b.UseEnvironment("Testing");
-        b.UseSetting("ConnectionStrings:SmartRoom", ConnectionString);
+        b.UseSetting("ConnectionStrings:Default", ConnectionString);
         b.UseSetting("Jwt:Key", "chave-de-teste-com-mais-de-32-caracteres!!");
         b.UseSetting("Admin:Email", "admin@teste.com");
         b.UseSetting("Admin:Senha", "Admin@12345");

@@ -32,7 +32,7 @@ public static class TestHelpers
         var client = f.CreateClient();
         var resp = await client.PostAsJsonAsync("/api/auth/login", new { email, senha });
         resp.EnsureSuccessStatusCode();
-        var token = (await resp.LerJsonAsync()).GetProperty("data").GetProperty("token").GetString();
+        var token = (await resp.LerJsonAsync()).GetProperty("token").GetString();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }

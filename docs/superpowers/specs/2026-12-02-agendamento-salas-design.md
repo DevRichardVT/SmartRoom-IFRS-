@@ -172,3 +172,14 @@ aperfeiçoa; só depois Claude/agentes escrevem o código. Nenhuma etapa é escr
 
 Nomes exatos de DTOs de resposta, paginação (não necessária com 51 salas), formato do appsettings,
 ordem de implementação.
+
+## Refatoração 2026-12-03 (decidida pelo autor)
+
+- **MediatR** para escrita: `XCommand : IRequest<Result<T, Error>>` (ou `IRequest<UnitResult<Error>>`) + `XHandler : IRequestHandler<...>`,
+  registrados pelo `AddMediatR` (sem `AddScoped` por handler). Exclusões ganham Command (`ExcluirBlocoCommand(int Id)`).
+- **Queries** para leitura: `IXxxQueries` + `XxxQueries` (Dapper) em `Features/<Feature>/Queries`, injetadas direto no controller.
+- **Controllers** em `Controllers/`, herdam `ApiControllerBase : ControllerBase`, que expõe `Problem(Error)`.
+- **Erros:** `Result<T, Error>` mantido; `Problem(error)` devolve `ProblemDetails` com status por tipo (400/401/403/404/409) e `errors` por campo.
+- **Sucesso:** objeto puro, sem envelope `{ message, data }`: GET → `200` com o objeto/lista; POST → `201 Created` com `{ "id": n }`;
+  PUT/DELETE → `204 No Content`; login → `200` com `LoginResponse`. Mensagens de sucesso passam a ser do front.
+- Repositories (`Infrastructure/Repositories`, interfaces em `Features/Abstractions`) só com o que os handlers usam; toda conexão com `await using`.

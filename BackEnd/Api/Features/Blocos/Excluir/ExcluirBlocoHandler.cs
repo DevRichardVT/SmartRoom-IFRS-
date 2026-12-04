@@ -1,17 +1,18 @@
 using Api.Common;
 using Api.Features.Abstractions;
 using CSharpFunctionalExtensions;
+using MediatR;
 using Npgsql;
 
 namespace Api.Features.Blocos.Excluir;
 
-public sealed class ExcluirBlocoHandler(IBlocoRepository blocos)
+public sealed class ExcluirBlocoHandler(IBlocoRepository blocoRepository) : IRequestHandler<ExcluirBlocoCommand, UnitResult<Error>>
 {
-    public async Task<UnitResult<Error>> Handle(int id, CancellationToken cancellationToken)
+    public async Task<UnitResult<Error>> Handle(ExcluirBlocoCommand request, CancellationToken cancellationToken)
     {
         try
         {
-            return await blocos.ExcluirAsync(id, cancellationToken)
+            return await blocoRepository.ExcluirAsync(request.Id, cancellationToken)
                 ? UnitResult.Success<Error>()
                 : Error.NotFound("Bloco não encontrado.");
         }

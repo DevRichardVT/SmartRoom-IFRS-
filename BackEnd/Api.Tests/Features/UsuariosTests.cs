@@ -19,11 +19,11 @@ public class UsuariosTests(ApiFactory factory)
     {
         var r = await CriarAsync(c, email);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        return (await r.LerJsonAsync()).GetProperty("data").GetInt32();
+        return (await r.LerJsonAsync()).GetProperty("id").GetInt32();
     }
 
     static async Task<int> IdPorEmailAsync(HttpClient c, string email) =>
-        (await (await c.GetAsync("/api/usuarios")).LerJsonAsync()).GetProperty("data").EnumerateArray()
+        (await (await c.GetAsync("/api/usuarios")).LerJsonAsync()).EnumerateArray()
             .Single(u => u.GetProperty("email").GetString() == email).GetProperty("id").GetInt32();
 
     async Task<HttpResponseMessage> LogarAsync(string email, string senha) =>
@@ -52,7 +52,7 @@ public class UsuariosTests(ApiFactory factory)
         var email = Email();
         var r = await CriarAsync(await factory.LoginComoAdminAsync(), email);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        Assert.Equal("Usuário criado.", (await r.LerJsonAsync()).GetProperty("message").GetString());
+        Assert.True((await r.LerJsonAsync()).GetProperty("id").GetInt32() > 0);
         Assert.Equal(HttpStatusCode.OK, (await LogarAsync(email, "Prof@12345")).StatusCode);
     }
 
@@ -103,18 +103,17 @@ public class UsuariosTests(ApiFactory factory)
         var id = await CriarIdAsync(admin, email);
         var r = await admin.PutAsJsonAsync($"/api/usuarios/{id}",
             new { nome = "Fulano Teste", email, perfil = "Professor", ativo = false });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await LogarAsync(email, "Prof@12345")).StatusCode);
     }
 
     [Fact]
-    public async Task Excluir_professor_sem_reservas_200()
+    public async Task Excluir_professor_sem_reservas_204()
     {
         var admin = await factory.LoginComoAdminAsync();
         var id = await CriarIdAsync(admin, Email());
         var r = await admin.DeleteAsync($"/api/usuarios/{id}");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("Usuário excluído.", (await r.LerJsonAsync()).GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
     }
 
     [Fact]
@@ -123,12 +122,12 @@ public class UsuariosTests(ApiFactory factory)
         var admin = await factory.LoginComoAdminAsync();
         var email = Email();
         var id = await CriarIdAsync(admin, email);
-        var salaId = (await (await factory.CreateClient().GetAsync("/api/salas")).LerJsonAsync()).GetProperty("data")
+        var salaId = (await (await factory.CreateClient().GetAsync("/api/salas")).LerJsonAsync())
             .EnumerateArray().Single(s => s.GetProperty("nome").GetString() == "A09").GetProperty("id").GetInt32();
         // professor criado pela API faz a reserva
         var dono = factory.CreateClient();
         var login = await (await LogarAsync(email, "Prof@12345")).LerJsonAsync();
-        dono.DefaultRequestHeaders.Authorization = new("Bearer", login.GetProperty("data").GetProperty("token").GetString());
+        dono.DefaultRequestHeaders.Authorization = new("Bearer", login.GetProperty("token").GetString());
         var dia = Horario.HojeBrasil().AddDays(80).ToDateTime(new TimeOnly(19, 0));
         var inicio = new DateTimeOffset(dia, TimeSpan.FromHours(-3));
         var res = await dono.PostAsJsonAsync("/api/reservas", new { salaId, inicio, fim = inicio.AddHours(1), finalidade = "Aula" });

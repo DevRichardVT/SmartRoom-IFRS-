@@ -17,7 +17,7 @@ public class ReservasCriarTests(ApiFactory factory)
     Task<HttpClient> ProfessorAsync() => factory.CriarProfessorELogarAsync($"prof.reservas.{Guid.NewGuid():N}@teste.com");
 
     async Task<int> SalaA05Async() =>
-        (await (await factory.CreateClient().GetAsync("/api/salas")).LerJsonAsync()).GetProperty("data")
+        (await (await factory.CreateClient().GetAsync("/api/salas")).LerJsonAsync())
             .EnumerateArray().Single(s => s.GetProperty("nome").GetString() == "A05").GetProperty("id").GetInt32();
 
     static Task<HttpResponseMessage> ReservarAsync(HttpClient c, int salaId, DateTimeOffset inicio, DateTimeOffset fim, string finalidade = "Aula de redes") =>
@@ -34,12 +34,10 @@ public class ReservasCriarTests(ApiFactory factory)
         var sala = await SalaA05Async();
         var r = await ReservarAsync(await ProfessorAsync(), sala, Em(30, 19), Em(30, 20));
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        var json = await r.LerJsonAsync();
-        Assert.Equal("Reserva criada.", json.GetProperty("message").GetString());
-        var id = json.GetProperty("data").GetInt32();
+        var id = (await r.LerJsonAsync()).GetProperty("id").GetInt32();
 
         var lista = (await (await factory.CreateClient().GetAsync($"/api/reservas?salaId={sala}&de={Dia(30)}&ate={Dia(30)}")).LerJsonAsync())
-            .GetProperty("data").EnumerateArray().ToList();
+            .EnumerateArray().ToList();
         var item = lista.Single(x => x.GetProperty("id").GetInt32() == id);
         Assert.Equal("Professor Teste", item.GetProperty("professor").GetString());
         Assert.EndsWith("-03:00", item.GetProperty("inicio").GetString());
@@ -125,9 +123,9 @@ public class ReservasCriarTests(ApiFactory factory)
     {
         var admin = await factory.LoginComoAdminAsync();
         var nome = "T" + Guid.NewGuid().ToString("N")[..12];
-        var blocoId = (await (await admin.PostAsJsonAsync("/api/blocos", new { nome })).LerJsonAsync()).GetProperty("data").GetInt32();
+        var blocoId = (await (await admin.PostAsJsonAsync("/api/blocos", new { nome })).LerJsonAsync()).GetProperty("id").GetInt32();
         var salaId = (await (await admin.PostAsJsonAsync("/api/salas", new { blocoId, nome, tipo = "SalaAula", capacidade = 30 })).LerJsonAsync())
-            .GetProperty("data").GetInt32();
+            .GetProperty("id").GetInt32();
         (await admin.PutAsJsonAsync($"/api/salas/{salaId}", new { blocoId, nome, tipo = "SalaAula", capacidade = 30, ativa = false })).EnsureSuccessStatusCode();
 
         var r = await ReservarAsync(await ProfessorAsync(), salaId, Em(38, 19), Em(38, 20));
@@ -161,12 +159,12 @@ public class ReservasCriarTests(ApiFactory factory)
         var r2 = await ReservarAsync(p2, sala, Em(40, 20), Em(40, 21));
         Assert.Equal(HttpStatusCode.Created, r1.StatusCode);
         Assert.Equal(HttpStatusCode.Created, r2.StatusCode);
-        var id1 = (await r1.LerJsonAsync()).GetProperty("data").GetInt32();
-        var id2 = (await r2.LerJsonAsync()).GetProperty("data").GetInt32();
+        var id1 = (await r1.LerJsonAsync()).GetProperty("id").GetInt32();
+        var id2 = (await r2.LerJsonAsync()).GetProperty("id").GetInt32();
 
         var r = await p1.GetAsync("/api/reservas/minhas");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var minhas = (await r.LerJsonAsync()).GetProperty("data").EnumerateArray().ToList();
+        var minhas = (await r.LerJsonAsync()).EnumerateArray().ToList();
         var ids = minhas.Select(x => x.GetProperty("id").GetInt32()).ToList();
         Assert.Contains(id1, ids);
         Assert.DoesNotContain(id2, ids);

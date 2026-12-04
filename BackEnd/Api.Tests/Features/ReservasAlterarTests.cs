@@ -20,7 +20,7 @@ public class ReservasAlterarTests(ApiFactory factory)
     Task<HttpClient> ProfessorAsync() => factory.CriarProfessorELogarAsync(NovoEmail());
 
     async Task<int> SalaAsync(string nome) =>
-        (await (await factory.CreateClient().GetAsync("/api/salas")).LerJsonAsync()).GetProperty("data")
+        (await (await factory.CreateClient().GetAsync("/api/salas")).LerJsonAsync())
             .EnumerateArray().Single(s => s.GetProperty("nome").GetString() == nome).GetProperty("id").GetInt32();
 
     static Task<HttpResponseMessage> ReservarAsync(HttpClient c, int salaId, DateTimeOffset inicio, DateTimeOffset fim, string finalidade = "Aula de redes") =>
@@ -30,7 +30,7 @@ public class ReservasAlterarTests(ApiFactory factory)
     {
         var r = await ReservarAsync(c, salaId, inicio, fim);
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        return (await r.LerJsonAsync()).GetProperty("data").GetInt32();
+        return (await r.LerJsonAsync()).GetProperty("id").GetInt32();
     }
 
     static Task<HttpResponseMessage> AtualizarAsync(HttpClient c, int id, int salaId, DateTimeOffset inicio, DateTimeOffset fim, string finalidade = "Aula alterada") =>
@@ -40,18 +40,17 @@ public class ReservasAlterarTests(ApiFactory factory)
 
     async Task<List<System.Text.Json.JsonElement>> ListarAsync(int salaId, int dia) =>
         (await (await factory.CreateClient().GetAsync($"/api/reservas?salaId={salaId}&de={Dia(dia)}&ate={Dia(dia)}")).LerJsonAsync())
-            .GetProperty("data").EnumerateArray().ToList();
+            .EnumerateArray().ToList();
 
     [Fact]
-    public async Task Dono_atualiza_200()
+    public async Task Dono_atualiza_204()
     {
         var sala = await SalaAsync("A06");
         var c = await ProfessorAsync();
         var id = await ReservarIdAsync(c, sala, Em(50, 19), Em(50, 20));
 
         var r = await AtualizarAsync(c, id, sala, Em(50, 14), Em(50, 16), "Prova de cálculo");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("Reserva atualizada.", (await r.LerJsonAsync()).GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
 
         var item = (await ListarAsync(sala, 50)).Single(x => x.GetProperty("id").GetInt32() == id);
         Assert.Equal("Prova de cálculo", item.GetProperty("finalidade").GetString());
@@ -71,13 +70,13 @@ public class ReservasAlterarTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Admin_atualiza_de_outro_200()
+    public async Task Admin_atualiza_de_outro_204()
     {
         var sala = await SalaAsync("A06");
         var id = await ReservarIdAsync(await ProfessorAsync(), sala, Em(52, 19), Em(52, 20));
 
         var r = await AtualizarAsync(await factory.LoginComoAdminAsync(), id, sala, Em(52, 8), Em(52, 9));
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
         var item = (await ListarAsync(sala, 52)).Single(x => x.GetProperty("id").GetInt32() == id);
         Assert.Equal("Professor Teste", item.GetProperty("professor").GetString()); // dono não muda
     }
@@ -90,7 +89,7 @@ public class ReservasAlterarTests(ApiFactory factory)
         var id = await ReservarIdAsync(c, sala, Em(53, 19), Em(53, 20));
 
         var r = await AtualizarAsync(c, id, sala, Em(53, 19), Em(53, 20), "Nova finalidade");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
     }
 
     [Fact]
@@ -115,15 +114,14 @@ public class ReservasAlterarTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Dono_cancela_200_e_some_da_lista()
+    public async Task Dono_cancela_204_e_some_da_lista()
     {
         var sala = await SalaAsync("A06");
         var c = await ProfessorAsync();
         var id = await ReservarIdAsync(c, sala, Em(56, 19), Em(56, 20));
 
         var r = await c.DeleteAsync($"/api/reservas/{id}");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("Reserva cancelada.", (await r.LerJsonAsync()).GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
         Assert.DoesNotContain(await ListarAsync(sala, 56), x => x.GetProperty("id").GetInt32() == id);
     }
 
@@ -180,9 +178,9 @@ public class ReservasAlterarTests(ApiFactory factory)
     {
         var admin = await factory.LoginComoAdminAsync();
         var nome = "T" + Guid.NewGuid().ToString("N")[..12];
-        var blocoId = (await (await admin.PostAsJsonAsync("/api/blocos", new { nome })).LerJsonAsync()).GetProperty("data").GetInt32();
+        var blocoId = (await (await admin.PostAsJsonAsync("/api/blocos", new { nome })).LerJsonAsync()).GetProperty("id").GetInt32();
         var salaId = (await (await admin.PostAsJsonAsync("/api/salas", new { blocoId, nome, tipo = "SalaAula", capacidade = 30 })).LerJsonAsync())
-            .GetProperty("data").GetInt32();
+            .GetProperty("id").GetInt32();
         await ReservarIdAsync(admin, salaId, Em(61, 19), Em(61, 20));
 
         var r = await admin.DeleteAsync($"/api/salas/{salaId}");

@@ -11,14 +11,14 @@ public class BlocosTests(ApiFactory factory)
     static string Nome() => "T" + Guid.NewGuid().ToString("N")[..12];
 
     async Task<JsonElement> ListarAsync() =>
-        (await (await factory.CreateClient().GetAsync("/api/blocos")).LerJsonAsync()).GetProperty("data");
+        await (await factory.CreateClient().GetAsync("/api/blocos")).LerJsonAsync();
 
     [Fact]
     public async Task Listar_e_publico_e_retorna_3_blocos_com_17_salas()
     {
         var r = await factory.CreateClient().GetAsync("/api/blocos");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var data = (await r.LerJsonAsync()).GetProperty("data").EnumerateArray().ToList();
+        var data = (await r.LerJsonAsync()).EnumerateArray().ToList();
         foreach (var n in new[] { "Bloco A", "Bloco B", "Bloco C" })
             Assert.Equal(17, data.Single(b => b.GetProperty("nome").GetString() == n).GetProperty("quantidadeSalas").GetInt32());
     }
@@ -40,9 +40,7 @@ public class BlocosTests(ApiFactory factory)
         var c = await factory.LoginComoAdminAsync();
         var r = await c.PostAsJsonAsync("/api/blocos", new { nome = Nome() });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        var j = await r.LerJsonAsync();
-        Assert.Equal("Bloco criado.", j.GetProperty("message").GetString());
-        Assert.True(j.GetProperty("data").GetInt32() > 0);
+        Assert.True((await r.LerJsonAsync()).GetProperty("id").GetInt32() > 0);
     }
 
     [Fact]
@@ -81,12 +79,11 @@ public class BlocosTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Excluir_bloco_vazio_200()
+    public async Task Excluir_bloco_vazio_204()
     {
         var c = await factory.LoginComoAdminAsync();
-        var id = (await (await c.PostAsJsonAsync("/api/blocos", new { nome = Nome() })).LerJsonAsync()).GetProperty("data").GetInt32();
+        var id = (await (await c.PostAsJsonAsync("/api/blocos", new { nome = Nome() })).LerJsonAsync()).GetProperty("id").GetInt32();
         var r = await c.DeleteAsync($"/api/blocos/{id}");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("Bloco excluído.", (await r.LerJsonAsync()).GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
     }
 }

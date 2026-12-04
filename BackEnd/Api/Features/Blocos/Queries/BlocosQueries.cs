@@ -8,7 +8,7 @@ public class BlocosQueries(NpgsqlDataSource database) : IBlocosQueries
 {
     public async Task<IEnumerable<BlocoResponse>> ListarAsync(CancellationToken cancellationToken)
     {
-        var connection = await database.OpenConnectionAsync(cancellationToken);
+        await using var connection = await database.OpenConnectionAsync(cancellationToken);
 
         const string sql = @"
             SELECT b.id,

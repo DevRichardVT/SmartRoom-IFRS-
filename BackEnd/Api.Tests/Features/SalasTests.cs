@@ -11,15 +11,15 @@ public class SalasTests(ApiFactory factory)
     static string Nome() => "T" + Guid.NewGuid().ToString("N")[..12];
 
     async Task<int> BlocoIdAsync(string nome) =>
-        (await (await factory.CreateClient().GetAsync("/api/blocos")).LerJsonAsync()).GetProperty("data")
+        (await (await factory.CreateClient().GetAsync("/api/blocos")).LerJsonAsync())
             .EnumerateArray().Single(b => b.GetProperty("nome").GetString() == nome).GetProperty("id").GetInt32();
 
     // Salas criadas vão num bloco novo: BlocosTests exige 17 salas em A, B e C.
     async Task<int> NovoBlocoAsync(HttpClient admin) =>
-        (await (await admin.PostAsJsonAsync("/api/blocos", new { nome = Nome() })).LerJsonAsync()).GetProperty("data").GetInt32();
+        (await (await admin.PostAsJsonAsync("/api/blocos", new { nome = Nome() })).LerJsonAsync()).GetProperty("id").GetInt32();
 
     async Task<List<JsonElement>> ListarAsync(string query) =>
-        (await (await factory.CreateClient().GetAsync("/api/salas" + query)).LerJsonAsync()).GetProperty("data").EnumerateArray().ToList();
+        (await (await factory.CreateClient().GetAsync("/api/salas" + query)).LerJsonAsync()).EnumerateArray().ToList();
 
     [Fact]
     public async Task Listar_tipo_LabQuimica_retorna_4()
@@ -81,23 +81,23 @@ public class SalasTests(ApiFactory factory)
         var nome = Nome();
         var r = await c.PostAsJsonAsync("/api/salas", new { blocoId = await NovoBlocoAsync(c), nome, tipo = "LabInformatica", capacidade = 25 });
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
-        var id = (await r.LerJsonAsync()).GetProperty("data").GetInt32();
-        var sala = (await (await factory.CreateClient().GetAsync($"/api/salas/{id}")).LerJsonAsync()).GetProperty("data");
+        var id = (await r.LerJsonAsync()).GetProperty("id").GetInt32();
+        var sala = await (await factory.CreateClient().GetAsync($"/api/salas/{id}")).LerJsonAsync();
         Assert.Equal(nome, sala.GetProperty("nome").GetString());
         Assert.Equal("LabInformatica", sala.GetProperty("tipo").GetString());
         Assert.False(string.IsNullOrEmpty(sala.GetProperty("bloco").GetString()));
     }
 
     [Fact]
-    public async Task Desativar_sala_200_e_get_mostra_ativa_false()
+    public async Task Desativar_sala_204_e_get_mostra_ativa_false()
     {
         var c = await factory.LoginComoAdminAsync();
         var blocoId = await NovoBlocoAsync(c);
         var nome = Nome();
-        var id = (await (await c.PostAsJsonAsync("/api/salas", new { blocoId, nome, tipo = "SalaAula", capacidade = 30 })).LerJsonAsync()).GetProperty("data").GetInt32();
+        var id = (await (await c.PostAsJsonAsync("/api/salas", new { blocoId, nome, tipo = "SalaAula", capacidade = 30 })).LerJsonAsync()).GetProperty("id").GetInt32();
         var r = await c.PutAsJsonAsync($"/api/salas/{id}", new { blocoId, nome, tipo = "SalaAula", capacidade = 30, ativa = false });
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var sala = (await (await factory.CreateClient().GetAsync($"/api/salas/{id}")).LerJsonAsync()).GetProperty("data");
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
+        var sala = await (await factory.CreateClient().GetAsync($"/api/salas/{id}")).LerJsonAsync();
         Assert.False(sala.GetProperty("ativa").GetBoolean());
     }
 

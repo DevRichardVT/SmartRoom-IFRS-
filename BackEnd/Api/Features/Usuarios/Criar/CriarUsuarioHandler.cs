@@ -3,23 +3,28 @@ using Api.Features.Abstractions;
 using Api.Features.Usuarios.Dominio;
 using CSharpFunctionalExtensions;
 using FluentValidation;
+using MediatR;
 using Npgsql;
 
 namespace Api.Features.Usuarios.Criar;
 
-public sealed class CriarUsuarioHandler(IValidator<CriarUsuarioCommand> validator, IUsuarioRepository usuarios)
+public sealed class CriarUsuarioHandler(IValidator<CriarUsuarioCommand> validator, IUsuarioRepository usuarioRepository) : IRequestHandler<CriarUsuarioCommand, Result<int, Error>>
 {
-    public async Task<Result<int, Error>> Handle(CriarUsuarioCommand command, CancellationToken cancellationToken)
+    public async Task<Result<int, Error>> Handle(CriarUsuarioCommand request, CancellationToken cancellationToken)
     {
-        var validacao = await validator.ValidateAsync(command, cancellationToken);
-        if (!validacao.IsValid) return validacao.ToError();
+        var validacao = await validator.ValidateAsync(request, cancellationToken);
+        if (!validacao.IsValid)
+            return validacao.ToError();
 
         try
         {
-            return await usuarios.InserirAsync(new Usuario
+            return await usuarioRepository.InserirAsync(new Usuario
             {
-                Nome = command.Nome.Trim(), Email = command.Email.Trim().ToLowerInvariant(),
-                SenhaHash = BCrypt.Net.BCrypt.HashPassword(command.Senha), Perfil = command.Perfil, Ativo = true
+                Nome = request.Nome.Trim(),
+                Email = request.Email.Trim().ToLowerInvariant(),
+                SenhaHash = BCrypt.Net.BCrypt.HashPassword(request.Senha),
+                Perfil = request.Perfil,
+                Ativo = true
             }, cancellationToken);
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)

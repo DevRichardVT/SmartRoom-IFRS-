@@ -15,9 +15,8 @@ public class AuthTests(ApiFactory factory)
         var r = await Client.PostAsJsonAsync("/api/auth/login", new { email = "admin@teste.com", senha = "Admin@12345" });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var j = await r.LerJsonAsync();
-        Assert.False(string.IsNullOrEmpty(j.GetProperty("data").GetProperty("token").GetString()));
-        Assert.Equal("Admin", j.GetProperty("data").GetProperty("perfil").GetString());
-        Assert.Equal("Login realizado.", j.GetProperty("message").GetString());
+        Assert.False(string.IsNullOrEmpty(j.GetProperty("token").GetString()));
+        Assert.Equal("Admin", j.GetProperty("perfil").GetString());
     }
 
     [Fact]

@@ -1,0 +1,107 @@
+{
+  "title": "Escolha o mundo visual do SmartRoom",
+  "question": "O sorteio indicou o Rótulo de Reagente. Fique com ele, troque pela alternativa ou peça outra rodada.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Rótulo de Reagente",
+      "kicker": "O SORTEIO",
+      "lineage": "Etiquetas de frascos do almoxarifado do laboratório de química do campus",
+      "thesis": "Cada sala é catalogada como um frasco: código grande, faixa de cor pelo tipo, ficha técnica embaixo.",
+      "palette": ["#F7F6F1", "#16181A", "#3E5C76", "#2F7D74", "#B7832F", "#7A4A6B"],
+      "materials": ["papel de etiqueta fosco", "condensada técnica + mono para códigos", "régua de 1px"],
+      "viewport": "Barra superior escura com navegação; filtros (bloco, tipo, semana) acima da grade; linhas = salas com cabeçalho-etiqueta (C07, faixa ocre de Lab Química, 32 lugares); colunas = dias×horários; ocupado em cinza tinta, livre clicável, suas reservas em azul reservado.",
+      "risk": "Se as faixas de cor ficarem saturadas, a grade vira um mostruário colorido em vez de ferramenta.",
+      "raised": [
+        {"from": "challenger-orienteering", "raise": "A ocupação é o terreno fixo; só as suas reservas correm por cima numa única cor reservada."},
+        {"from": "challenger-airport", "raise": "Código da sala e cabeçalho dos dias ficam fixos enquanto a grade rola, como placas que se repetem a cada cruzamento."},
+        {"from": "challenger-catalog", "raise": "Os códigos A01–C17 em sequência estrita são o índice; nenhum dado aparece rotulado duas vezes."},
+        {"from": "challenger-streaming", "raise": "Foco numa célula livre revela horário e ação 'Reservar' sem mover os vizinhos."},
+        {"from": "challenger-centre-rail", "raise": "Toda régua, divisória e borda da grade em exatamente 1px, sem cantos arredondados nas células."},
+        {"from": "challenger-specimen", "raise": "Hierarquia só por escala e peso de uma família tipográfica."}
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html",
+      "comp": ".impeccable/mocks/decision/assigned.webp"
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Quadro de Horários do Corredor",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Horários impressos e afixados no mural do corredor do bloco",
+      "thesis": "A semana composta no ritmo de colunas de um quadro de horários escolar.",
+      "palette": ["#FBFAF6", "#1F2328", "#2E6B4A", "#D9D4C7", "#9A3B2E"],
+      "materials": ["papel ofício", "tipografia serifada de impressos escolares", "carimbo de 'reservado'"],
+      "viewport": "Mesma estrutura de produto (barra, filtros, grade sala×horário), com a grade lida como tabela de horários impressa: cabeçalhos em versalete, reservas como entradas datilografadas.",
+      "risk": "É a direção mais familiar para escola; pode parecer genérica se a tipografia for tímida.",
+      "html": ".impeccable/mocks/decision/model-pick.html",
+      "comp": ".impeccable/mocks/decision/model-pick.webp"
+    },
+    {
+      "id": "challenger-airport", "kind": "challenger", "catalogId": "wayfinding-cartography-signage-terminal-yellow-wayfinding",
+      "label": "Sinalização de Aeroporto", "verdict": "declined",
+      "lineage": "painéis amarelos de terminal", "thesis": "Cada decisão vira uma placa amarela com o próximo passo.",
+      "palette": ["#FFD200", "#111111", "#FFFFFF"], "materials": ["painel esmaltado", "pictogramas"],
+      "viewport": "Faixa amarela fixa sobre a grade.", "case": "Amarelo saturado contraria o pedido de nada chamativo; professores não se reconhecem num terminal.",
+      "risk": "Grita numa tela de trabalho.", "kept": "Placas que se repetem a cada cruzamento (cabeçalhos fixos).",
+      "hero": "https://impeccable.style/worlds/cards/wayfinding-cartography-signage-terminal-yellow-wayfinding-hero.webp"
+    },
+    {
+      "id": "challenger-catalog", "kind": "challenger", "catalogId": "brand-identity-canon-saville-catalog-sleeve",
+      "label": "Catálogo de Gravadora", "verdict": "declined",
+      "lineage": "capas numeradas sobre preto fosco", "thesis": "Tudo é uma entrada numerada de catálogo.",
+      "palette": ["#0E0E0E", "#F2F2F2", "#D8402A"], "materials": ["preto fosco", "linhas brancas"],
+      "viewport": "Índice numerado em fundo preto.", "case": "Esconde nomes atrás de códigos de cor: o oposto de 'disponibilidade primeiro'.",
+      "risk": "Ilegível para quem só quer saber se a sala está livre.", "kept": "Índice por código em sequência estrita.",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-saville-catalog-sleeve-hero.webp"
+    },
+    {
+      "id": "challenger-streaming", "kind": "challenger", "catalogId": "pop-culture-shelf-streaming-title-card-wall",
+      "label": "Parede de Streaming", "verdict": "declined",
+      "lineage": "fileiras de pôsteres que crescem no foco", "thesis": "O item focado se revela e o resto escurece.",
+      "palette": ["#141414", "#E50914", "#FFFFFF"], "materials": ["pôsteres", "fundo escuro"],
+      "viewport": "Fileiras horizontais de salas.", "case": "Rolagem horizontal por fileira esconde a semana; tom de consumo, que você pediu para evitar.",
+      "risk": "Parece app de entretenimento.", "kept": "Foco revela o detalhe sem mover a estrutura.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall-hero.webp"
+    },
+    {
+      "id": "challenger-orienteering", "kind": "challenger", "catalogId": "notation-diagram-systems-orienteering-map",
+      "label": "Mapa de Orientação", "verdict": "declined",
+      "lineage": "mapas ISOM de corrida de orientação", "thesis": "Terreno fixo embaixo, percurso roxo por cima.",
+      "palette": ["#FFFFFF", "#8E9A3B", "#A05A2C", "#2A7BC0", "#B0279B"], "materials": ["curvas de nível", "sobreposição roxa"],
+      "viewport": "Planta do campus como terreno com suas reservas em roxo.", "case": "Uma planta espacial perde para a grade semanal que você escolheu; ninguém no campus se identifica com orientação.",
+      "risk": "Mapa bonito, tarefa lenta.", "kept": "Camada fixa de ocupação com só as suas reservas por cima.",
+      "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-orienteering-map-hero.webp"
+    },
+    {
+      "id": "challenger-centre-rail", "kind": "challenger", "catalogId": "rw-centre-rail-reference-setting",
+      "label": "Edição de Referência", "verdict": "declined",
+      "lineage": "edições com trilho central e margem anotada", "thesis": "Duas colunas estreitas em torno de um trilho de chaves.",
+      "palette": ["#F1EBDD", "#1A1714", "#C23B22"], "materials": ["papel osso", "réguas de 1px"],
+      "viewport": "Bloco de texto pequeno com margem larga.", "case": "Composição de leitura, não de operação; desperdiça largura que a grade precisa.",
+      "risk": "Vira livro, não ferramenta.", "kept": "Réguas desenhadas em exatamente 1px.",
+      "hero": "https://impeccable.style/worlds/cards/rw-centre-rail-reference-setting-hero.webp"
+    },
+    {
+      "id": "challenger-specimen", "kind": "challenger", "catalogId": "variable-font-specimen",
+      "label": "Espécime Tipográfico", "verdict": "declined",
+      "lineage": "espécimes interativos de fontes variáveis", "thesis": "Uma letra gigante que muda com o controle.",
+      "palette": ["#FAFAF7", "#111111", "#3D5AFE"], "materials": ["papel branco", "mono minúscula"],
+      "viewport": "Glifo enorme com grade abaixo.", "case": "Não tem relação com salas nem com o campus.",
+      "risk": "Exibição sem tarefa.", "kept": "Hierarquia só por contraste de escala.",
+      "hero": "https://impeccable.style/worlds/cards/variable-font-specimen-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code"},
+  "canon": true,
+  "canonCard": {
+    "kind": "canon", "label": "O padrão da categoria",
+    "thesis": "Um sistema de reservas como os outros, feito com capricho.",
+    "palette": ["#FFFFFF", "#212529", "#0D6EFD"], "materials": ["Bootstrap padrão", "grade limpa"],
+    "viewport": "Navbar, filtros e a grade sala×horário no azul padrão do Bootstrap.",
+    "risk": "Indistinguível de qualquer trabalho da turma."
+  },
+  "steer": true
+}
